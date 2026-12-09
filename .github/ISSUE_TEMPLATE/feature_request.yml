@@ -1,0 +1,36 @@
+name: Feature request
+description: Suggest an idea for Arg0
+title: '[Feature]: '
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the suggestion. Tell us about the problem first, then the feature you imagine.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and where does Arg0 get in the way today?
+      placeholder: |
+        When I ..., I want ..., but right now ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+      description: Describe the feature or change you have in mind.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you have considered
+      description: Other approaches, workarounds you use today, or how other tools handle this.
+    validations:
+      required: false

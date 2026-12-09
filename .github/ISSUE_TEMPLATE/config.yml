@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://www.arg0.app/en/tasks-md
+    about: Read the Arg0 docs and format guides
+  - name: Arg0 on X
+    url: https://x.com/arg0_dev
+    about: Follow development updates
