@@ -1,9 +1,9 @@
 ---
 name: arg0-tasks-md
-description: Read and edit Arg0 .tasks.md queue files correctly — checkbox states, indented key:value metadata, Bot assignment and claim rules, needs:/answer: turn-taking, run: dispatch, and human tasks. Use when adding, claiming, updating, or reporting on tasks in any *.tasks.md file.
+description: "Read and edit Arg0 .tasks.md queue files correctly — checkbox states, indented key:value metadata, Bot assignment and claim rules, needs:/answer: turn-taking, run: dispatch, and human tasks. Use when adding, claiming, updating, or reporting on tasks in any *.tasks.md file."
 ---
 
-<!-- arg0-official: arg0-tasks-md v1 -->
+<!-- arg0-official: arg0-tasks-md v2 -->
 
 # Arg0 `.tasks.md` editing
 
