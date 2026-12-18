@@ -1,0 +1,4 @@
+interface:
+  display_name: "Arg0 Canvas Markdown"
+  short_description: "Edit canvas Markdown safely"
+  default_prompt: "Add a node to this .canvas.md board and connect it."

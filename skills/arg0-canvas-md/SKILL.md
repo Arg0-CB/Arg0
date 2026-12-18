@@ -1,152 +1,115 @@
 ---
 name: arg0-canvas-md
-description: Read and edit Arg0 .canvas.md whiteboard files safely — ## @canvas YAML blocks, node/edge schema, layout coordinates, and surgical diff-based editing that never regenerates the board. Use when adding, moving, or connecting nodes in any *.canvas.md file.
+description: Read, validate, and surgically edit Arg0 .canvas.md whiteboard files — node/edge schema, coordinates, connections, and minimal-diff YAML editing. Use when adding, moving, connecting, or repairing nodes in *.canvas.md. Do not use for .tasks.md queues (use arg0-tasks-md), ordinary Markdown prose, image generation, or CanvasView/app rendering changes.
 ---
 
-<!-- arg0-official: arg0-canvas-md v1 -->
+<!-- arg0-official: arg0-canvas-md v2 -->
 
 # Arg0 `.canvas.md` editing
 
-A `.canvas.md` file is **layout data, not prose**. Most of its bytes are
-coordinates and style metadata — treat it like a drawing, not a document.
+A `.canvas.md` file is layout data. Treat it like a drawing stored as text:
+preserve every byte you were not asked to change.
 
-## The minimal grammar
+## Non-negotiables
 
-````markdown
----
-title: "My Board"
-type: "canvas"
----
+1. **Do not change the format.** If the existing grammar cannot express the
+   request, report a proposal instead of inventing fields or changing semantics.
+2. **Edit surgically.** Insert, delete, or change only the relevant YAML list
+   item lines. Never regenerate a board from a parsed model: unknown fields are
+   legal in hand-authored files but are not retained by the app's serializer.
+3. **Never renumber or reuse ids.** Existing descriptive ids are legal. New ids
+   must be unique within their board.
+4. **Never do unsolicited layout repair.** Do not move, resize, align, tidy, or
+   restyle untouched nodes unless the user asked for that exact change.
+5. **Validate before finishing.** Run the bundled validator on the final file.
+   For edits, keep a pre-edit copy and run it with `--baseline`.
 
-# My Board
+## Required workflow
 
-## @canvas main
+1. Identify the target board and node ids without reading the whole file when
+   practical. Follow the selective-reading procedure in `editing.md`.
+2. Read nearby coordinates and sizes before choosing coordinates. Follow the
+   placement procedure in `layout.md`; do not use unsourced spacing folklore as
+   a hard rule.
+3. Copy the original file to a temporary baseline before editing.
+4. Make the smallest YAML text edit that satisfies the request.
+5. Run the validator (below). Fix errors. Report warnings rather than hiding
+   them or repairing unrelated content.
+6. Report exactly what changed, the validation result, and anything not
+   verified. Use `reporting.md`.
 
-```yaml
-canvas:
-  background: dots            # dots | grid | none
-  nodes:
-    - id: n-a1
-      type: card              # required: id, type, x, y
-      x: 80
-      y: 120
-      width: 260              # defaults exist: card/rect 260x140,
-      height: 140             #   sticky 200x200, text 160x32
-      title: "Step 1"         # card/group/frame header
-      text: "body text"
-      fill: "#dbeafe"
-    - id: n-b2
-      type: sticky
-      x: 480
-      y: 120
-      text: "Step 2"
-      color: yellow           # sticky palette name or #hex
-  edges:
-    - id: e-1
-      from: n-a1              # must reference existing node ids —
-      to: n-b2                #   dangling edges are dropped
-      label: "next"
-      style: elbow            # solid | dashed | elbow | straight
-```
-````
+## Validator
 
-- One file = one document. Each `## @canvas <name>` heading opens a board whose
-  body is a ```` ```yaml ```` fenced block with a `canvas:` root (bare
-  `nodes:`/`edges:` also parses). Free markdown around blocks is ignored.
-- **Node required fields:** `id`, `type`, `x`, `y`. Everything else is optional
-  (`title`, `text`, `color`, `fill`, `stroke`, `radius`, `locked`, `group`,
-  `parent`, `src`, `file`, `url`, `points`, …). Types include `card`, `sticky`,
-  `text`, `rect`, `pill`, `ellipse`, `diamond`, `image`, `file`, `link`,
-  `frame`, `group`, `ink`, `web` and more — keep whatever the file uses.
-- **Edge required fields:** `id`, `from`, `to`. Optional `label`, `style`,
-  `arrow`, `arrowStart`, `fromSide`/`toSide`, `color`, `labelPos`.
-- `defaults:` under `canvas:` sets board-wide node/edge styling — don't repeat
-  it per node.
+The bundled validator reuses the desktop parser; it is read-only and needs no
+network access.
 
-## Reading — never slurp the whole file
-
-Boards grow to thousands of lines of coordinate noise. Read selectively:
-
-1. **List boards:** grep for `^## @canvas` headings only.
-2. **List nodes:** grep `^\s+- id:` (or `type:`) to get ids + types, not bodies.
-3. **Read one node:** find its `- id: <target>` line and read only that list
-   item (up to the next `- id:` at the same indent).
-4. **Locate a region:** grep the `x:`/`y:` values of neighboring nodes instead
-   of loading every coordinate.
-
-Only open the full YAML block when you genuinely need the whole layout — and
-never copy the whole file into a reply.
-
-## Editing — surgical diffs only
-
-- **Add a node:** append one `- id:` list item under `nodes:` at the same
-  indent. Give it a fresh unique id (`n-xxxx`, `e-xxxx` for edges — check it's
-  not already in the file; never reuse or renumber existing ids).
-- **Move a node:** change only its `x:`/`y:` values.
-- **Connect:** add one `- id:` edge under `edges:`; `from`/`to` must be real
-  node ids or the edge is silently dropped.
-- **Coordinates:** YOU choose them. Read neighboring nodes' `x:`/`y:`/width and
-  place the new node continuing the pattern — typical rhythm is a loose grid
-  (multiples of ~40px) with 60–100px gaps. Never overlap boxes; never shift
-  other nodes to make room unless asked.
-- **Remove:** delete exactly that list item — plus edges that reference it
-  (they'd dangle anyway, but leaving them is untidy).
-
-## Editing rules — do not break the file
-
-- **Unknown fields are legal and must be preserved.** The app's parser keeps
-  only known keys — if you regenerate the YAML from a parsed model, fields you
-  didn't know about (`map:`, `platform:`, `cap:`, future keys) are destroyed.
-  Edit the YAML *text*, only the lines you're changing.
-- Never reformat the file: no re-indent, no re-sorting nodes, no comment
-  cleanup, no key reordering. A byte-level minimal diff is correct; a prettier
-  file is not.
-- Don't touch `map:`/`platform:`/`cap:` on generated nodes — they're scanner
-  provenance, not content.
-- `.appmap.md` files share this grammar but are *generated artifacts* — don't
-  hand-edit them; edit the `.canvas.md`.
-- Keep frontmatter (`type: canvas`) and the `## @canvas` headings intact —
-  they're how the file is detected.
-- Node `text:`/`title:` is content; every other field is layout metadata. When
-  asked to "change the text", change `text:` — not `x`, `width`, or `color`.
-
-## Good vs. bad
-
-**Good** — one new node appended, matching the file's spacing:
-```yaml
-    - id: n-7f3a
-      type: sticky
-      x: 480
-      y: 120
-      text: "Follow up with design"
-      color: yellow
+```sh
+node scripts/canvas-validate.mjs path/to/file.canvas.md
+node scripts/canvas-validate.mjs --baseline /tmp/before.canvas.md path/to/file.canvas.md
+node scripts/canvas-validate.mjs --new path/to/new-file.canvas.md
+node scripts/canvas-validate.mjs --strict-overlap path/to/file.canvas.md
+node scripts/canvas-validate.mjs --json path/to/file.canvas.md
 ```
 
-**Bad** — regenerated board: every node re-emitted in "cleaner" order,
-custom fields gone, ids reassigned to `n1`, `n2`, `n3`…
+Run it from this skill directory, or replace `scripts/canvas-validate.mjs`
+with the absolute path to that file. Exit codes:
 
-**Good** — connect two existing nodes:
-```yaml
-    - id: e-2
-      from: n-a1
-      to: n-7f3a
-      style: elbow
-```
+- `0` — no errors or warnings
+- `1` — errors present
+- `2` — warnings only
+- `64` — CLI usage error
 
-**Bad** — edge to `to: signup` when the node id is `n-a1` (edge silently
-dropped), or an edge with no `id:`.
+Important modes:
 
-**Good** — moving a node:
-```yaml
-    - id: n-a1
-      type: card
-      x: 240        # was 80 — only this line changed
-      y: 120
-      width: 260
-      height: 140
-      title: "Step 1"
-```
+- `--baseline` is the normal mode for editing an existing file. It applies
+  the overlap severity rules in `layout.md` and detects unknown fields lost
+  since the baseline.
+- `--new` is for a newly created file.
+- `--strict-overlap` is the strict standard used by the skill examples.
+- Never silently ignore overlap findings; report the count and node ids.
 
-**Bad** — "fixing" the layout: shifting all nodes onto a strict grid,
-deleting `locked:`/`group:` fields that seemed decorative, or rewriting
-`color: yellow` into a hex code.
+## Where to look
+
+- [`format.md`](format.md) — file structure, parser acceptance vs authoring contract,
+  schema, ids, aliases, paths, portability, and unknown-field behavior.
+- [`layout.md`](layout.md) — sourced renderer constants, placement algorithm, overlap rules,
+  and when existing nodes may move.
+- [`editing.md`](editing.md) — selective reading, baseline creation, surgical edit recipes,
+  validation, and cleanup.
+- [`reporting.md`](reporting.md) — required completion report format and unverified-work
+  disclosure.
+- [`examples/README.md`](examples/README.md) — good examples and intentionally bad examples mapped
+  to validator checks.
+- [`scripts/canvas-validate.mjs`](scripts/canvas-validate.mjs) — generated validator bundle. Do not edit it.
+
+## Handoffs
+
+- `.tasks.md` task queues: use `arg0-tasks-md`; do not apply canvas rules.
+- Ordinary Markdown documents: this skill does not apply.
+- Image creation or visual asset generation: use the relevant asset/tooling
+  workflow, then reference the asset from a canvas node if asked.
+- CanvasView rendering, UI behavior, or parser implementation changes: that is
+  application development, not canvas-file editing.
+- `.appmap.md` files use the same grammar but are generated artifacts. Do not
+  hand-edit them unless the user explicitly asks for repair; prefer regenerating
+  them through the owning workflow.
+
+## Before you finish
+
+| Symptom or risk | Confirm with |
+|---|---|
+| File does not open as a board | `parse-error`, `missing-canvas`, frontmatter warnings |
+| Edge disappears in the renderer | `malformed-edge` or `dangling-edge` |
+| Selection or references become ambiguous | `duplicate-node-id`, `duplicate-edge-id`, `missing-node-id`, `missing-edge-id` |
+| New/moved boxes overlap | `overlap` in `--baseline` or `--new` mode |
+| Existing overlap was inherited | `overlap` warning; report node ids, do not repair unless asked |
+| Layout looks manually placed rather than snapped | `off-grid` warning (advisory, not a format error) |
+| Image/file/project reference is broken | `missing-attachment` warning |
+| Type was interpreted differently than intended | `type-alias` or `unknown-type-fallback` |
+| A future/provenance/custom field disappeared | `unknown-field-lost` under `--baseline` |
+| Untouched node content or metadata changed | baseline `metadataChanged` summary in JSON output |
+| Local path interpretation is uncertain | `format.md` path rules: relative paths resolve beside the canvas file |
+
+If the validator cannot run, say so explicitly and validate what you can with
+the real parser or targeted inspection. Do not claim visual verification unless
+the canvas was actually opened and inspected.

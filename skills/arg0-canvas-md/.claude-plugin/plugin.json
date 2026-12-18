@@ -1,0 +1,16 @@
+{
+  "name": "arg0-canvas-md",
+  "displayName": "Arg0 Canvas Markdown",
+  "version": "2.0.0",
+  "description": "Read, validate, and surgically edit Arg0 .canvas.md whiteboard files.",
+  "author": {
+    "name": "CheeckBox"
+  },
+  "repository": "https://github.com/Arg0-CB/Arg0",
+  "keywords": [
+    "arg0",
+    "canvas",
+    "markdown",
+    "whiteboard"
+  ]
+}
